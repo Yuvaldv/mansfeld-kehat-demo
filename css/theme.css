@@ -109,13 +109,27 @@ mark.hl { color: inherit; background: none; }
 
 /* partners */
 .team { background: var(--bg); }
-.partners { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: clamp(36px, 5vw, 64px); }
-.partner { background: var(--surface); padding: clamp(22px, 2.4vw, 34px); display: grid; gap: 8px; align-content: start; }
-.partner__since { font-weight: 200; font-size: 44px; line-height: 1; color: var(--accent); letter-spacing: -.04em; }
-.partner h3 { font-weight: 600; font-size: 21px; }
-.partner p { color: var(--muted); line-height: 1.65; font-size: 15px; }
-.assoc { margin-top: 22px; color: var(--muted); line-height: 1.7; }
-.assoc b { color: var(--ink); font-weight: 600; }
+.firm { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 48px); margin-top: clamp(36px, 5vw, 64px); padding-top: clamp(28px, 3vw, 40px); border-top: 1px solid var(--line); }
+.firm__col h3 { font-weight: 600; font-size: 19px; margin-bottom: 10px; }
+.firm__col p { color: var(--muted); line-height: 1.75; font-size: 15.5px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tools span { border: 1px solid var(--line); padding: 5px 10px; font-size: 12px; letter-spacing: .14em; color: var(--ink); }
+.people__title { margin-top: clamp(48px, 6vw, 88px); font-weight: 600; font-size: 13px; letter-spacing: .22em; color: var(--accent); display: flex; align-items: center; gap: 16px; }
+.people__title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.people { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 22px; }
+.person { background: var(--surface); display: grid; align-content: start; }
+.person__img { margin: 0; aspect-ratio: 1; overflow: hidden; background: #ddd; }
+.person__img img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.04); transition: transform .8s var(--ease); }
+.person:hover .person__img img { transform: scale(1.04); }
+.person__body { padding: clamp(18px, 2vw, 28px); }
+.person__role { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 600; }
+.person h3 { margin-top: 6px; font-weight: 600; font-size: 20px; line-height: 1.3; }
+.person__bio { margin-top: 10px; color: var(--muted); line-height: 1.7; font-size: 15px; }
+.people--assoc .person { grid-template-columns: 96px 1fr; }
+.people--assoc .person__img { aspect-ratio: auto; height: 96px; }
+.people--assoc .person__body { padding: 14px 16px 18px; }
+.people--assoc h3 { font-size: 17px; }
+.people--assoc .person__bio { font-size: 14px; margin-top: 6px; }
 
 .quoteband .h2 { font-size: clamp(36px, 5vw, 88px); font-weight: 200; }
 .how { background: var(--surface); }
@@ -132,7 +146,8 @@ mark.hl { color: inherit; background: none; }
 .footer__xl .word { font-weight: 200; letter-spacing: -.06em; color: #f2efe6; }
 
 @media (max-width: 1100px) {
-  .partners { grid-template-columns: repeat(2, 1fr); }
+  .people { grid-template-columns: repeat(2, 1fr); }
+  .firm { grid-template-columns: 1fr; }
   .pcats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 900px) {
@@ -150,7 +165,15 @@ mark.hl { color: inherit; background: none; }
   .hero { height: 380vh; }
   .hero__cta .btn { padding: 0 16px; min-height: 46px; font-size: 15px; }
   .hero__scroll { display: none; }
-  .partners, .pcats { grid-template-columns: 1fr; }
+  .pcats { grid-template-columns: 1fr; }
+  .people--partners { grid-template-columns: 1fr; }
+  .people--partners .person { grid-template-columns: 112px 1fr; column-gap: 16px; padding: 18px; }
+  .people--partners .person__body { display: contents; }
+  .people--partners .person__img { aspect-ratio: 1; height: auto; grid-row: 1 / 3; grid-column: 1; }
+  .people--partners .person__role { grid-column: 2; grid-row: 1; align-self: end; }
+  .people--partners .person h3 { grid-column: 2; grid-row: 2; align-self: start; }
+  .people--partners .person__bio { grid-column: 1 / -1; grid-row: 3; margin-top: 14px; }
+  .people--assoc { grid-template-columns: 1fr; }
   .tl { grid-template-columns: 1fr; } .tl li { border-inline-start: 0; padding-inline-start: 0; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
   .brand small { display: none; }
 }
