@@ -1,63 +1,67 @@
-/* Designed to grow: one pavilion becomes a hillside campus as you scroll (the Israel Museum's open-ended idea).
-   Modules appear in growth order, the camera pulls back from the first pavilion to the whole campus,
-   a year counter runs from 1935 to today, and at the end the windows light up. */
+/* Part of the landscape: the hero opens full-screen on the Israel Museum (1965). On scroll the camera pulls back,
+   and the photo becomes one tile in a mosaic of the firm's real projects, which rise into place one by one.
+   At the end the mosaic dims and the headline lands. Tiles are laid out per frame (no scaled bitmaps, so it stays sharp). */
 (() => {
   const hero = document.querySelector("[data-hero]");
-  const svg = hero && hero.querySelector("[data-campus]");
-  if (!svg) return;
-  const N = svg.querySelectorAll(".m").length;
-  const full = svg.dataset.full.split(" ").map(Number);
-  const seed = svg.dataset.seed.split(" ").map(Number);
-  const yearEl = hero.querySelector("[data-year]");
-  const notes = [...hero.querySelectorAll(".era__notes li")];
+  const mosaic = hero && hero.querySelector("[data-mosaic]");
+  if (!mosaic) return;
+  const tiles = [...mosaic.querySelectorAll(".tile")];
+  const N = tiles.length;
+  const countEl = hero.querySelector("[data-count]");
+  const nameEl = hero.querySelector("[data-tick]");
   const clamp = (x) => Math.min(1, Math.max(0, x));
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  // year keyframes along the scroll
-  const YK = [[0, 1935], [0.28, 1965], [0.34, 1966], [0.55, 2000], [0.72, 2014], [0.9, 2026]];
-  let aspect = innerWidth / innerHeight;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const ramp = (p, a, b) => clamp((p - a) / (b - a));
+  let L; // layout
 
-  // fit a box to the viewport, leaving room for the copy: on wide screens to the right, on tall ones above
-  function frame([x, y, w, h], room) {
-    let W, H, cx = x + w / 2, cy = y + h / 2;
-    if (aspect >= 1) {
-      const ww = w / (1 - room * 0.5); // reserve a share of the width for the copy (RTL: on the right)
-      W = Math.max(ww, h * aspect); H = W / aspect; cx = x + w / 2 + (W * room * 0.25);
-    } else {
-      const hh = h / (1 - room * 0.42);
-      H = Math.max(hh, w / aspect); W = H * aspect; cy = y + h / 2 - (H * room * 0.21);
-    }
-    return [cx - W / 2, cy - H / 2, W, H];
+  function layout() {
+    const vw = innerWidth, vh = hero.querySelector(".hero__stage").clientHeight;
+    const wide = vw / vh >= 1;
+    const cols = wide ? 6 : 3, rows = wide ? 3 : 6;
+    const start = wide ? [2, 1] : [1, 2];
+    const cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([c, r]);
+    // fill outward from the opening tile
+    const d = ([c, r]) => Math.hypot(c - start[0], (r - start[1]) * 1.15) + (c + r * 0.37) * 0.001;
+    cells.sort((a, b) => d(a) - d(b));
+    L = { vw, vh, cols, rows, cw: vw / cols, ch: vh / rows, cells, start };
   }
 
   function update(p) {
-    const grow = clamp((p - 0.04) / 0.82);
-    hero.style.setProperty("--g", (1 + grow * (N + 2)).toFixed(3));
-    hero.style.setProperty("--lit", clamp((p - 0.72) / 0.16).toFixed(3));
+    if (!L) layout();
+    const { vw, vh, cols, rows, cw, ch, cells, start } = L;
+    const t = ease(ramp(p, 0.05, 0.7));
+    const sx = Math.exp(Math.log(cols) * (1 - t)), sy = Math.exp(Math.log(rows) * (1 - t));
+    const fx = (start[0] + 0.5) * cw * (1 - t) + (vw / 2) * t;
+    const fy = (start[1] + 0.5) * ch * (1 - t) + (vh / 2) * t;
+    const g = 6 * t;
+    let shown = 1;
+    tiles.forEach((el, i) => {
+      const [c, r] = cells[i];
+      const x0 = c * cw + g / 2, y0 = r * ch + g / 2;
+      const X = (x0 - fx) * sx + vw / 2, Y = (y0 - fy) * sy + vh / 2;
+      const W = (cw - g) * sx, H = (ch - g) * sy;
+      el.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`;
+      el.style.width = W.toFixed(1) + "px";
+      el.style.height = H.toFixed(1) + "px";
+      const k = i === 0 ? 1 : ramp(p, 0.1 + 0.5 * (i - 1) / (N - 1), 0.1 + 0.5 * (i - 1) / (N - 1) + 0.08);
+      el.style.setProperty("--k", k.toFixed(3));
+      if (k > 0.5) shown = i + 1;
+    });
+    hero.style.setProperty("--a", (1 - ramp(p, 0.1, 0.17)).toFixed(3));
+    hero.style.setProperty("--b", (ramp(p, 0.22, 0.28) * (1 - ramp(p, 0.62, 0.69))).toFixed(3));
+    hero.style.setProperty("--shade", ramp(p, 0.66, 0.8).toFixed(3));
+    hero.style.setProperty("--c", ramp(p, 0.74, 0.86).toFixed(3));
     hero.style.setProperty("--p", p.toFixed(4));
-    // camera: from the first pavilion out to the whole campus
-    const t = ease(clamp((p - 0.02) / 0.8));
-    const a = frame(seed, 0.9), b = frame(full, 0.72);
-    const W = Math.exp(Math.log(a[2]) + (Math.log(b[2]) - Math.log(a[2])) * t);
-    const s = (a[2] - W) / (a[2] - b[2] || 1);
-    const cx = a[0] + a[2] / 2 + (b[0] + b[2] / 2 - a[0] - a[2] / 2) * s;
-    const cy = a[1] + a[3] / 2 + (b[1] + b[3] / 2 - a[1] - a[3] / 2) * s;
-    const H = W / aspect;
-    svg.setAttribute("viewBox", `${(cx - W / 2).toFixed(1)} ${(cy - H / 2).toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}`);
-    // year
-    let y = YK[0][1];
-    for (let i = 0; i < YK.length - 1; i++) {
-      const [p0, y0] = YK[i], [p1, y1] = YK[i + 1];
-      if (p >= p0) y = p >= p1 ? y1 : Math.round(y0 + (y1 - y0) * ((p - p0) / (p1 - p0)));
-    }
-    yearEl.textContent = y;
-    let cur = 0;
-    notes.forEach((li, i) => { if (y >= +li.dataset.y) cur = i; });
-    notes.forEach((li, i) => li.classList.toggle("is-on", i === cur));
-    hero.classList.toggle("is-done", p >= 0.88);
+    countEl.textContent = String(shown).padStart(2, "0");
+    const tEl = tiles[shown - 1];
+    const nm = tEl.dataset.t + " · " + tEl.dataset.c;
+    if (nameEl.textContent !== nm) nameEl.textContent = nm;
+    hero.classList.toggle("is-done", p >= 0.84);
   }
 
   let last = 0;
-  addEventListener("resize", () => { aspect = innerWidth / innerHeight; update(last); });
+  addEventListener("resize", () => { L = null; update(last); });
   window.HERO = { update(p) { last = p; update(p); } };
-  update(0);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) update(1); else update(0);
 })();
